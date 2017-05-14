@@ -32,6 +32,5 @@ func GetData(a, b int, f func(x, y int) int) (val int, err error) {
 func Sum(x, y int) int { //不使用匿名，直接调用函数
     return x + y
 }
-
-
 ```
+上面GetData函数中的匿名其实可有可无，那样写，只是为了展示如何使用匿名，**匿名就是在调用时，直接在函数参数中声明函数**
