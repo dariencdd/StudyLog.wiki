@@ -1,0 +1,37 @@
+# 匿名函数在函数中抽象出来
+
+对于一个项目，为了抽象，可以将一些功能相同的操作写成匿名,下面就是展示如何使用匿名函数：
+
+```golang
+package main
+
+import "fmt"
+
+func main() {
+    fmt.Println("this if a function for test anonymous")
+    a := 10
+    b := 4
+
+    val, err := GetData(a, b, func(a, b int) int { //匿名函数
+        return a + b
+    })
+
+    if err != nil {
+        fmt.Println("err", err)
+    }
+
+    fmt.Println("va", val)
+}
+
+func GetData(a, b int, f func(x, y int) int) (val int, err error) {
+    c := f(a, b)
+    val = c - a
+    return val, nil
+}
+
+func Sum(x, y int) int { //不使用匿名，直接调用函数
+    return x + y
+}
+
+
+```
