@@ -21,7 +21,8 @@ Dependency Error: Yikes! It looks like you don't have bundler or one of its depe
 
 这个是因为没有安装bundle
  `/usr/local/Cellar/ruby/[version]/bin/gem install bundle` 即可解决
- bundle -v
+ 
+`bundle -v` 查看是否安装成功
 
 
 
