@@ -11,15 +11,12 @@ func main() {
     fmt.Println("this if a function for test anonymous")
     a := 10
     b := 4
-
     val, err := GetData(a, b, func(a, b int) int { //匿名函数
         return a + b
     })
-
     if err != nil {
         fmt.Println("err", err)
     }
-
     fmt.Println("va", val)
 }
 
