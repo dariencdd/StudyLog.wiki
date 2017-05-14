@@ -7,6 +7,8 @@ Concurrency is about dealing with lots of things at once. Parallelism is about d
 * 并行是在同一时间做（doing）多件事情。
 并发的目的在于把单个 CPU 的利用率使用到最高。并行则需要多核的支持。
 
+**不以共享内存通信，而以channel通信来共享内存**
+
 [参考文章1](http://www.sizeofvoid.net/goroutine-under-the-hood/)
 
 [参考文章2](https://www.zhihu.com/question/20862617)
