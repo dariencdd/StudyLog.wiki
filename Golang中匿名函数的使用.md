@@ -31,3 +31,38 @@ func Sum(x, y int) int { //不使用匿名，直接调用函数
 }
 ```
 上面GetData函数中的匿名其实可有可无，那样写，只是为了展示如何使用匿名，**匿名就是在调用时，直接在函数参数中声明函数**
+## 匿名函数的声明和执行
+**声明**和**执行**是两个过程
+直接声明：
+```golang
+放在函数头参数中：
+func GetData(num int, f func (str string)string{
+    newstr = fmt.Sprintf("add tag %s", str)
+    return newstr
+})
+放在函数内部：
+f = func (str string)string{  //赋给一个变量，f是函数值
+    newstr = fmt.Sprintf("add tag %s", str)
+    return newstr
+}
+f("hello world")  //执行
+放在函数返回值中：
+
+func GetData() func()int{
+    var x int
+    return func(x int){
+        x = x+1
+    }
+}
+
+f = GetData()
+f()  //执行匿名函数
+```
+**执行**
+匿名函数的的执行需要**带上括号**()，里面存放参数
+例如：f()
+
+
+
+
+
