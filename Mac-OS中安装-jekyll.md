@@ -15,3 +15,13 @@ gem install jekyll
  /usr/local/Cellar/ruby/[version]/bin/gem install jekyll 
 
  jekyll -v 查看是否安装成功
+
+jekyll new myblog出现错误
+Dependency Error: Yikes! It looks like you don't have bundler or one of its dependencies installed. In order to use Jekyll as currently configured, you'll need to install this gem. The full error message from Ruby is: 'cannot load such file -- bundler' If you run into trouble, you can find helpful resources at https://jekyllrb.com/help/!
+
+这个是因为没有安装bundle
+ /usr/local/Cellar/ruby/[version]/bin/gem install bundle 即可解决
+ bundle -v
+
+
+
