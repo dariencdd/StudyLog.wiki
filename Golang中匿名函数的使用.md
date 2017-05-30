@@ -70,6 +70,21 @@ f()  //执行匿名函数
 
 例如：f()
 
+#相关注意
+
+当匿名函数放在循环变量中，和goroutine一起使用时，如果要用到循环变量的值，应该将循环变量作为参数传递进去
+
+```golang
+
+for _, f := range filenames {
+     go func(f string) {  // 这个f参数必须传递
+          //如果f不作为匿名函数的参数，会造成当匿名函数还没读取到f时，for已经进入到下一层循环，造成读取的数据不准确
+            _, err := thumbnail.ImageFile(f)  
+            errors <- err
+    }(f)
+}
+
+```
 
 
 
