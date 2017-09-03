@@ -5,3 +5,6 @@ mysqldump 命令来完成
 
 # 数据库导入
  将复制过来的数据库，通过source 导入相关的库中
+
+# 快速创建数据库中的表
+create table user_shadow like user
