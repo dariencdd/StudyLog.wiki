@@ -18,7 +18,7 @@ type Handler interface {
 ```
 
 
-# DefaultServeMux
+# 注册调用DefaultServeMux
 main函数中先注册，然后在ListenAndServe(), 例子如下：
 
 ```go
@@ -46,7 +46,7 @@ func main() {
 	（5） go c.serve() 并发处理请求
 	(6)  在serve()中调用DefaultServerMux，根据request path是否match来选择对应handler执行
 	*************************************************** */
-	http.ListenAndServe(":8082", nil)
+	http.ListenAndServe(":8082", nil)  //因为这里的参数handler为nil，所以会调用DefaultServerMux去里面拿handler
 }
 
 func Hello(w http.ResponseWriter, r *http.Request) {
@@ -58,6 +58,24 @@ func First(w http.ResponseWriter, r *http.Request) {
 }
 
 ```
+# 自己实现Handler，不走注册流程
 
+``` go
+type Hello int
+func main() {
+	var val Hello
+	val = 10
+	/****************************************
+    //第二个参数是handle类型，这里hanlder已经自己实现了，就不需要注册
+	**********************************************/
+	http.ListenAndServe(":8082", val)
+	
+}
 
+//实现自己的handler
+func (hello Hello) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	w.Write([]byte(r.URL.Path + "hello"))
+	fmt.Fprintf(w, "hello+"+r.URL.Path)
+}
+```
 
