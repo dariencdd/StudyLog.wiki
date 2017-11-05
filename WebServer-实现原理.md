@@ -239,7 +239,7 @@ func sayHello(w http.ResponseWriter, r *http.Request) {
 1. 这里new一个ServeMux()，然后在自己注册到自己的ServeMux中
 
 
-## 稍复杂情况，自定义server，写入自己的mux中，不在存入标准库中的ServMux
+## 稍复杂情况，自定义server，写入自己的mux中，不再存入标准库中的ServMux
 
 ```
 package main
