@@ -58,6 +58,121 @@ func First(w http.ResponseWriter, r *http.Request) {
 }
 
 ```
+
+# http framework（go 为什么天生支持高并发）
+
+## 最简易的web server(两行代码)
+
+```
+package main
+
+import (
+	"fmt"
+	"net/http"
+
+)
+//这个r为什么是*指针,因为r比较大的结构体，传指针能节省开销, 而ResponseWriter底层只是一个接口,
+func sayhelloName(w http.ResponseWriter, r *http.Request) {
+	fmt.Fprintf(w, "hello go program")
+}
+
+func main() {
+	//sayhelloName 其实就是handle, 程序从上往下执行
+	http.HandleFunc("/test", sayhelloName)   //sayhelloName是函数，将函数作为参数传进去
+	http.ListenAndServe(":9000", nil) //端口前加冒号, ListenAndServ()第二个参数是handler，不传调DefaultServeMux
+	//http.HandleFunc("/test", sayhelloName) //sayhelloName是函数，将函数作为参数传进去，这个函数执行不了，上面是无线循环，不会走到下面执行
+
+}
+```
+
+以最简单的例子来讲解：
+
+1. ListenAndServe(addr string, handler Handler)
+2. Handler的类型
+
+```
+type Handler interface{
+	ServeHttp(w ResposeWriter, r *Request)
+}
+
+```
+ListenAndServe根据addr和hander构建一个server struct{}，然后再调server.ListenAndServe, 如下：
+
+```
+func ListenAndServe(addr string, handler Handler) error {
+	server := &Server{Addr: addr, Handler: handler}
+	return server.ListenAndServe()
+}
+//后面再调用
+func (srv *Server) ListenAndServe() error {
+	addr := srv.Addr
+	if addr == "" {
+		addr = ":http"
+	}
+	ln, err := net.Listen("tcp", addr)   //监听端口
+	if err != nil {
+		return err
+	}
+	return srv.Serve(tcpKeepAliveListener{ln.(*net.TCPListener)})
+}
+
+在srv.Serve中有个for无限循环，用来接收请求，
+for {
+	c, err := listen.Accept()
+	srv, err := newConn()
+	go srv.Serv(ctx)             
+	
+}
+ 这样每一个请求都是一个新的go routine，相互不影响
+ 
+ 接下来serve里面解析request，根据url 映射处理的handler
+
+```
+
+**高并发的关键所在**
+
+每一个外部请求都在一个新的goroutine中处理
+
+3. Http.HandleFunc("\", sayhelloName) 这儿函数就是注册路由
+4. 路由结构
+
+```
+	type ServeMux struct {
+		mu    sync.RWMutex
+		m     map[string]muxEntry
+		hosts bool // whether any patterns contain hostnames
+	}
+	type muxEntry struct {
+		explicit bool
+		h        Handler
+		pattern  string
+	}
+ 
+```
+5. http.HandleFunc()调用方式
+
+```
+第一步：
+func HandleFunc(pattern string, handler func(ResponseWriter, *Request)) {
+	DefaultServeMux.HandleFunc(pattern, handler)  //调用默认的servemux的函数
+}
+第二步：
+func (mux *ServeMux) HandleFunc(pattern string, handler func(ResponseWriter, *Request)) {
+	mux.Handle(pattern, HandlerFunc(handler))  //注册路由
+}
+上面做了类型转换，因为第二个参数得是Handler类型，但是传入的参数没有实现ServeHTTP，所以不是，转换成了HandlerFunc类型，HandlerFunc实现了ServeHTTP,所以它是Handler类
+type HandlerFunc func(ResponseWriter, *Request)
+func (f HandlerFunc) ServeHTTP(w ResponseWriter, r *Request) {
+		f(w, r)  //这个handler就是调用自己
+}
+第三步：
+在mux.Handle中将pattern和hander写入 DefaultServeMux中
+var DefaultServeMux = &ServeMux{}, url和路由都被写了进去
+
+```
+
+
+
 # 自己实现Handler，不走注册流程
 
 ``` go
