@@ -123,7 +123,7 @@ for {
 	go srv.Serv(ctx)             
 	
 }
- 这样每一个请求都是一个新的go routine，相互不影响
+ 这样每一个请求都是一个新的goroutine，相互不影响
  
  接下来serve里面解析request，根据url 映射处理的handler
 
@@ -172,25 +172,135 @@ var DefaultServeMux = &ServeMux{}, url和路由都被写了进去
 ```
 
 
+## 次简易的web serve(一行代码)
 
-# 自己实现Handler，不走注册流程
 
-``` go
-type Hello int
-func main() {
-	var val Hello
-	val = 10
-	/****************************************
-    //第二个参数是handle类型，这里hanlder已经自己实现了，就不需要注册
-	**********************************************/
-	http.ListenAndServe(":8082", val)
-	
-}
-
-//实现自己的handler
-func (hello Hello) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	w.Write([]byte(r.URL.Path + "hello"))
-	fmt.Fprintf(w, "hello+"+r.URL.Path)
-}
 ```
+package main
+
+import (
+	"fmt"
+	"net/http"
+)
+
+type MyMux struct {
+}
+
+func (p *MyMux) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path == "/" {
+		sayHelloName(w, r)
+		return
+	}
+	return
+}
+
+func sayHelloName(w http.ResponseWriter, r *http.Request) {
+	fmt.Fprintf(w, "hello new one: %s", "hello")
+}
+
+func main() {
+	mux := &MyMux{}
+	http.ListenAndServe(":8000", mux)
+}
+	
+```
+
+1. ListenAndServe中的参数Handler自己实现，不在调用DefaultServeMux了
+
+## 一般情况下的web serve(两行，不适用DefaultServeMux)
+
+```
+package main
+
+import (
+	"io"
+	"log"
+	"net/http"
+	"os"
+)
+
+func main() {
+	mux := http.NewServeMux() //handle注册到mux中
+	
+	mux.HandleFunc("/hello", sayHello) //http.HandleFunc()里面也是调用mux.Handle实现的
+	mux.Handle("/hello", http.HandlerFunc(sayHello)) //这里做了个类型转换
+	http.ListenAndServe("8080",mux)     //第二个参数为handle，这个handle必须实现ServeHTTP这个接口
+	if err != nil {
+		log.Fatal(err)
+	}
+
+}
+
+func sayHello(w http.ResponseWriter, r *http.Request) {
+	io.WriteString(w, "hello")
+}
+
+```
+1. 这里new一个ServeMux()，然后在自己注册到自己的ServeMux中
+
+
+## 稍复杂情况，自定义server，写入自己的mux中，不在存入标准库中的ServMux
+
+```
+package main
+
+import (
+	"io"
+	"net/http"
+)
+
+var mux map[string]func(http.ResponseWriter, *http.Request)
+
+func main() {
+	//相当于http.ListenAndServe()
+	server := http.Server{
+		Addr:    ":8080",
+		Handler: &myHandler{},
+	}
+	err := server.ListenAndServe() //http.ListenAndServe底层实现了server, 这里自己实现
+	mux = make(map[string]func(http.ResponseWriter, *http.Request))
+	mux["/hello"] = sayHello
+	mux["/bye"] = sayBye
+}
+
+type myHandler struct{}
+
+func (*myHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if h, ok := mux[r.URL.String()]; ok {
+		h(w, r)
+		return
+	}
+	io.WriteString(w, "url: "+r.URL.String())
+}
+
+func sayHello(w http.ResponseWriter, r *http.Request) {
+	io.WriteString(w, "hello world")
+}
+
+func sayBye(w http.ResponseWriter, r *http.Request) {
+	io.WriteString(w, "say bye")
+}
+
+```
+
+1. 自己写一个Serve，并且不用serveMux,直接根据request来调用Handler
+
+### 标准库中代码，当ListenAndServe()中handler为nil时，默认去DefaultServeMux中去取，如果传入了，最终会调到传入的Handler
+
+
+```
+//此代码在go srv.serve()里面，说明还是在不同的goroutine中
+func (sh serverHandler) ServeHTTP(rw ResponseWriter, req *Request) {
+    handler := sh.srv.Handler
+    if handler == nil {
+        handler = DefaultServeMux
+    }
+    if req.RequestURI == "*" && req.Method == "OPTIONS" {
+        handler = globalOptionsHandler{}
+    }
+    handler.ServeHTTP(rw, req)
+}
+
+```
+
 
